@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Horarios SCESI</string>
+    <string name="buscador">Buscador</string>
+    <string name="organizador">Organizador</string>
+    <string name="perfil">Perfil</string>
+    <string name="configuracion">Configuración</string>
+    <string name="buscar_carrera">Buscar carrera…</string>
+    <string name="sin_resultados">No se encontraron resultados</string>
+    <string name="error_conexion">Error de conexión</string>
+    <string name="reintentar">Reintentar</string>
+    <string name="ver_pdf">Ver PDF original</string>
+    <string name="agregar_al_horario">Agregar al horario</string>
+    <string name="teorica">Teórica</string>
+    <string name="auxiliatura">Auxiliatura</string>
+    <string name="colision_detectada">Colisión detectada</string>
+    <string name="vaciar_horario">Vaciar horario</string>
+    <string name="tema">Tema</string>
+    <string name="limpiar_cache">Limpiar caché</string>
+    <string name="refrescar_datos">Refrescar datos</string>
+    <string name="acerca_de">Acerca de</string>
+    <string name="version">Versión</string>
+</resources>
