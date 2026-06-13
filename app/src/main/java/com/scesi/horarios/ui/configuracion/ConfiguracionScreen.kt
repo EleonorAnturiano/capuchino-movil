@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
 package com.scesi.horarios.ui.configuracion
 
 import androidx.compose.foundation.layout.*
@@ -10,7 +12,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.scesi.horarios.R
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ConfiguracionScreen(
     onNavigateBack: () -> Unit

@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
 package com.scesi.horarios.ui.detallecarrera
 
 import androidx.compose.foundation.layout.*
@@ -38,7 +40,6 @@ private val nivelesMock = listOf(
     )
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DetalleCarreraScreen(
     careerCode: Int,

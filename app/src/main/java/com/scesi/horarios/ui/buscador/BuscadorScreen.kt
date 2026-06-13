@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
+
 package com.scesi.horarios.ui.buscador
 
 import androidx.compose.foundation.layout.*
@@ -23,7 +25,6 @@ private val carrerasMock = listOf(
     CarreraMock(134115, "ELECTRICA - ING", "2026-01")
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BuscadorScreen(
     onCarreraClick: (Int, String) -> Unit
@@ -72,7 +73,6 @@ fun BuscadorScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CarreraCard(carrera: CarreraMock, onClick: () -> Unit) {
     Card(
