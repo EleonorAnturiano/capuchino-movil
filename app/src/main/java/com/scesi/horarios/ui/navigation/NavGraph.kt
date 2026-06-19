@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -18,9 +19,15 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.scesi.horarios.R
+import com.scesi.horarios.core.network.NetworkModule
+import com.scesi.horarios.data.repository.CareerRepository
 import com.scesi.horarios.ui.buscador.BuscadorScreen
+import com.scesi.horarios.ui.buscador.BuscadorViewModel
+import com.scesi.horarios.ui.buscador.BuscadorViewModelFactory
 import com.scesi.horarios.ui.configuracion.ConfiguracionScreen
 import com.scesi.horarios.ui.detallecarrera.DetalleCarreraScreen
+import com.scesi.horarios.ui.detallecarrera.DetalleCarreraViewModel
+import com.scesi.horarios.ui.detallecarrera.DetalleCarreraViewModelFactory
 import com.scesi.horarios.ui.organizador.OrganizadorScreen
 import com.scesi.horarios.ui.perfil.PerfilScreen
 
@@ -39,6 +46,9 @@ fun AppNavigation() {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
+
+    val apiService = NetworkModule.provideApiService()
+    val careerRepository = CareerRepository(apiService)
 
     val bottomNavItems = listOf(
         BottomNavItem.Buscador,
@@ -78,9 +88,15 @@ fun AppNavigation() {
             modifier = Modifier.padding(innerPadding)
         ) {
             composable(Screen.Buscador.route) {
+                val vm: BuscadorViewModel = viewModel(
+                    factory = BuscadorViewModelFactory(careerRepository)
+                )
                 BuscadorScreen(
-                    onCarreraClick = { code, name ->
-                        navController.navigate(Screen.DetalleCarrera.createRoute(code, name))
+                    viewModel = vm,
+                    onCareerClick = { career ->
+                        navController.navigate(
+                            Screen.DetalleCarrera.createRoute(career.code, career.name)
+                        )
                     }
                 )
             }
@@ -102,15 +118,18 @@ fun AppNavigation() {
             composable(
                 route = Screen.DetalleCarrera.route,
                 arguments = listOf(
-                    navArgument("careerCode") { type = NavType.IntType },
+                    navArgument("careerCode") { type = NavType.StringType },
                     navArgument("careerName") { type = NavType.StringType }
                 )
             ) { backStackEntry ->
-                val careerCode = backStackEntry.arguments?.getInt("careerCode") ?: 0
-                val careerName = backStackEntry.arguments?.getString("careerName") ?: ""
+                val vm: DetalleCarreraViewModel = viewModel(
+                    factory = DetalleCarreraViewModelFactory(
+                        savedStateHandle = backStackEntry.savedStateHandle,
+                        careerRepository = careerRepository
+                    )
+                )
                 DetalleCarreraScreen(
-                    careerCode = careerCode,
-                    careerName = careerName,
+                    viewModel = vm,
                     onNavigateBack = { navController.popBackStack() }
                 )
             }
