@@ -8,6 +8,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -21,6 +22,7 @@ import androidx.navigation.navArgument
 import com.scesi.horarios.R
 import com.scesi.horarios.core.network.NetworkModule
 import com.scesi.horarios.data.repository.CareerRepository
+import com.scesi.horarios.data.repository.ScheduleRepository
 import com.scesi.horarios.ui.buscador.BuscadorScreen
 import com.scesi.horarios.ui.buscador.BuscadorViewModel
 import com.scesi.horarios.ui.buscador.BuscadorViewModelFactory
@@ -29,6 +31,8 @@ import com.scesi.horarios.ui.detallecarrera.DetalleCarreraScreen
 import com.scesi.horarios.ui.detallecarrera.DetalleCarreraViewModel
 import com.scesi.horarios.ui.detallecarrera.DetalleCarreraViewModelFactory
 import com.scesi.horarios.ui.organizador.OrganizadorScreen
+import com.scesi.horarios.ui.organizador.OrganizadorViewModel
+import com.scesi.horarios.ui.organizador.OrganizadorViewModelFactory
 import com.scesi.horarios.ui.perfil.PerfilScreen
 
 sealed class BottomNavItem(
@@ -48,7 +52,8 @@ fun AppNavigation() {
     val currentRoute = navBackStackEntry?.destination?.route
 
     val apiService = NetworkModule.provideApiService()
-    val careerRepository = CareerRepository(apiService)
+    val careerRepository = remember { CareerRepository(apiService) }
+    val scheduleRepository = remember { ScheduleRepository() }
 
     val bottomNavItems = listOf(
         BottomNavItem.Buscador,
@@ -102,7 +107,10 @@ fun AppNavigation() {
             }
 
             composable(Screen.Organizador.route) {
-                OrganizadorScreen()
+                val vm: OrganizadorViewModel = viewModel(
+                    factory = OrganizadorViewModelFactory(scheduleRepository)
+                )
+                OrganizadorScreen(viewModel = vm)
             }
 
             composable(Screen.Perfil.route) {
@@ -125,7 +133,8 @@ fun AppNavigation() {
                 val vm: DetalleCarreraViewModel = viewModel(
                     factory = DetalleCarreraViewModelFactory(
                         savedStateHandle = backStackEntry.savedStateHandle,
-                        careerRepository = careerRepository
+                        careerRepository = careerRepository,
+                        scheduleRepository = scheduleRepository
                     )
                 )
                 DetalleCarreraScreen(
