@@ -5,8 +5,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.scesi.horarios.core.util.CollisionDetector
 import com.scesi.horarios.data.repository.CareerRepository
+import com.scesi.horarios.data.repository.ScheduleRepository
 import com.scesi.horarios.domain.CareerDetail
 import com.scesi.horarios.domain.Group
+import com.scesi.horarios.domain.SelectedGroup
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
@@ -20,10 +22,12 @@ data class SelectedGroupKey(val subjectCode: Int, val groupCode: String)
 
 class DetalleCarreraViewModel(
     savedStateHandle: SavedStateHandle,
-    private val careerRepository: CareerRepository
+    private val careerRepository: CareerRepository,
+    private val scheduleRepository: ScheduleRepository
 ) : ViewModel() {
 
     private val careerCode: Int = savedStateHandle.get<String>("careerCode")?.toInt() ?: 0
+    private val careerName: String = savedStateHandle.get<String>("careerName") ?: ""
 
     private val _uiState = MutableStateFlow<DetalleCarreraUiState>(DetalleCarreraUiState.Loading)
     val uiState: StateFlow<DetalleCarreraUiState> = _uiState.asStateFlow()
@@ -33,6 +37,9 @@ class DetalleCarreraViewModel(
 
     private val _collisionWarning = MutableStateFlow<String?>(null)
     val collisionWarning: StateFlow<String?> = _collisionWarning.asStateFlow()
+
+    private val existingSchedule = scheduleRepository.getSelectedGroups()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     init {
         loadCareerDetail()
@@ -58,7 +65,8 @@ class DetalleCarreraViewModel(
             _selectedGroups.value = currentSelected - key
             _collisionWarning.value = null
         } else {
-            val allSchedules = currentSelected.values.flatMap { it.schedule }
+            val allSchedules = existingSchedule.value.flatMap { it.schedule } +
+                    currentSelected.values.flatMap { it.schedule }
 
             if (CollisionDetector.hasCollision(group.schedule, allSchedules)) {
                 _collisionWarning.value = "Colisión detectada con el horario existente"
@@ -75,10 +83,27 @@ class DetalleCarreraViewModel(
         return _selectedGroups.value.containsKey(key)
     }
 
-    // La persistencia del horario se agrega en el hito de Room. Por ahora
-    // la selección vive en memoria y se limpia al agregar.
     fun saveToSchedule() {
-        _selectedGroups.value = emptyMap()
+        viewModelScope.launch {
+            _selectedGroups.value.forEach { (key, group) ->
+                val detail = (_uiState.value as? DetalleCarreraUiState.Success)?.careerDetail
+                val subject = detail?.levels?.flatMap { it.subjects }?.find { it.code == key.subjectCode }
+
+                if (subject != null) {
+                    val selectedGroup = SelectedGroup(
+                        careerCode = careerCode,
+                        careerName = careerName,
+                        subjectCode = subject.code,
+                        subjectName = subject.name,
+                        groupCode = group.code,
+                        teacher = group.teacher,
+                        schedule = group.schedule
+                    )
+                    scheduleRepository.addSelectedGroup(selectedGroup)
+                }
+            }
+            _selectedGroups.value = emptyMap()
+        }
     }
 
     fun getPdfUrl(): String {
