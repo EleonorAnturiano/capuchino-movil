@@ -20,6 +20,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.scesi.horarios.R
+import com.scesi.horarios.core.database.HorariosDatabase
 import com.scesi.horarios.core.network.NetworkModule
 import com.scesi.horarios.data.repository.CareerRepository
 import com.scesi.horarios.data.repository.ScheduleRepository
@@ -46,14 +47,16 @@ sealed class BottomNavItem(
 }
 
 @Composable
-fun AppNavigation() {
+fun AppNavigation(
+    database: HorariosDatabase
+) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
     val apiService = NetworkModule.provideApiService()
-    val careerRepository = remember { CareerRepository(apiService) }
-    val scheduleRepository = remember { ScheduleRepository() }
+    val careerRepository = remember { CareerRepository(apiService, database.careerDao()) }
+    val scheduleRepository = remember { ScheduleRepository(database.selectedGroupDao()) }
 
     val bottomNavItems = listOf(
         BottomNavItem.Buscador,
