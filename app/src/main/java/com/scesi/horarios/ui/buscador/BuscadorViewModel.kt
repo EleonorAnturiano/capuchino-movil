@@ -3,7 +3,6 @@ package com.scesi.horarios.ui.buscador
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.scesi.horarios.data.repository.CareerRepository
-import com.scesi.horarios.data.repository.CareersResult
 import com.scesi.horarios.domain.Career
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.*
@@ -27,21 +26,19 @@ class BuscadorViewModel(
     val uiState: StateFlow<BuscadorUiState> = combine(
         repository.getCareers(),
         _searchQuery.debounce(300)
-    ) { result, query ->
-        when (result) {
-            is CareersResult.Loading -> BuscadorUiState.Loading
-            is CareersResult.Error -> BuscadorUiState.Error(result.message)
-            is CareersResult.Success -> {
-                val filtered = if (query.isBlank()) {
-                    result.careers
-                } else {
-                    result.careers.filter { it.name.contains(query, ignoreCase = true) }
-                }
-                if (filtered.isEmpty()) {
-                    BuscadorUiState.Empty
-                } else {
-                    BuscadorUiState.Success(filtered)
-                }
+    ) { careers, query ->
+        if (careers.isEmpty()) {
+            BuscadorUiState.Empty
+        } else {
+            val filtered = if (query.isBlank()) {
+                careers
+            } else {
+                careers.filter { it.name.contains(query, ignoreCase = true) }
+            }
+            if (filtered.isEmpty()) {
+                BuscadorUiState.Empty
+            } else {
+                BuscadorUiState.Success(filtered)
             }
         }
     }.stateIn(
@@ -60,7 +57,11 @@ class BuscadorViewModel(
 
     fun refreshCareers() {
         viewModelScope.launch {
-            repository.refreshCareers()
+            try {
+                repository.refreshCareers()
+            } catch (e: Exception) {
+                // Silently fail, cached data will be shown
+            }
         }
     }
 }
