@@ -21,6 +21,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.scesi.horarios.R
 import com.scesi.horarios.core.database.HorariosDatabase
+import com.scesi.horarios.core.datastore.PreferencesManager
 import com.scesi.horarios.core.network.NetworkModule
 import com.scesi.horarios.data.repository.CareerRepository
 import com.scesi.horarios.data.repository.ScheduleRepository
@@ -28,6 +29,8 @@ import com.scesi.horarios.ui.buscador.BuscadorScreen
 import com.scesi.horarios.ui.buscador.BuscadorViewModel
 import com.scesi.horarios.ui.buscador.BuscadorViewModelFactory
 import com.scesi.horarios.ui.configuracion.ConfiguracionScreen
+import com.scesi.horarios.ui.configuracion.ConfiguracionViewModel
+import com.scesi.horarios.ui.configuracion.ConfiguracionViewModelFactory
 import com.scesi.horarios.ui.detallecarrera.DetalleCarreraScreen
 import com.scesi.horarios.ui.detallecarrera.DetalleCarreraViewModel
 import com.scesi.horarios.ui.detallecarrera.DetalleCarreraViewModelFactory
@@ -48,7 +51,8 @@ sealed class BottomNavItem(
 
 @Composable
 fun AppNavigation(
-    database: HorariosDatabase
+    database: HorariosDatabase,
+    preferencesManager: PreferencesManager
 ) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -123,7 +127,13 @@ fun AppNavigation(
             }
 
             composable(Screen.Configuracion.route) {
-                ConfiguracionScreen(onNavigateBack = { navController.popBackStack() })
+                val vm: ConfiguracionViewModel = viewModel(
+                    factory = ConfiguracionViewModelFactory(preferencesManager, careerRepository)
+                )
+                ConfiguracionScreen(
+                    viewModel = vm,
+                    onNavigateBack = { navController.popBackStack() }
+                )
             }
 
             composable(
