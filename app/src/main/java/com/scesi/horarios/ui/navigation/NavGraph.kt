@@ -8,11 +8,12 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -25,18 +26,12 @@ import com.scesi.horarios.core.datastore.PreferencesManager
 import com.scesi.horarios.core.network.NetworkModule
 import com.scesi.horarios.data.repository.CareerRepository
 import com.scesi.horarios.data.repository.ScheduleRepository
-import com.scesi.horarios.ui.buscador.BuscadorScreen
-import com.scesi.horarios.ui.buscador.BuscadorViewModel
-import com.scesi.horarios.ui.buscador.BuscadorViewModelFactory
 import com.scesi.horarios.ui.configuracion.ConfiguracionScreen
 import com.scesi.horarios.ui.configuracion.ConfiguracionViewModel
 import com.scesi.horarios.ui.configuracion.ConfiguracionViewModelFactory
-import com.scesi.horarios.ui.detallecarrera.DetalleCarreraScreen
-import com.scesi.horarios.ui.detallecarrera.DetalleCarreraViewModel
-import com.scesi.horarios.ui.detallecarrera.DetalleCarreraViewModelFactory
-import com.scesi.horarios.ui.organizador.OrganizadorScreen
-import com.scesi.horarios.ui.organizador.OrganizadorViewModel
-import com.scesi.horarios.ui.organizador.OrganizadorViewModelFactory
+import com.scesi.horarios.ui.horarios.HorariosScreen
+import com.scesi.horarios.ui.horarios.HorariosViewModel
+import com.scesi.horarios.ui.horarios.HorariosViewModelFactory
 import com.scesi.horarios.ui.perfil.PerfilScreen
 
 sealed class BottomNavItem(
@@ -44,8 +39,7 @@ sealed class BottomNavItem(
     val icon: ImageVector,
     val label: Int
 ) {
-    object Buscador : BottomNavItem(Screen.Buscador.route, Icons.Default.Search, R.string.buscador)
-    object Organizador : BottomNavItem(Screen.Organizador.route, Icons.Default.DateRange, R.string.organizador)
+    object Horarios : BottomNavItem(Screen.Horarios.route, Icons.Default.DateRange, R.string.organizador)
     object Perfil : BottomNavItem(Screen.Perfil.route, Icons.Default.Person, R.string.perfil)
 }
 
@@ -59,12 +53,11 @@ fun AppNavigation(
     val currentRoute = navBackStackEntry?.destination?.route
 
     val apiService = NetworkModule.provideApiService()
-    val careerRepository = remember { CareerRepository(apiService, database.careerDao()) }
-    val scheduleRepository = remember { ScheduleRepository(database.selectedGroupDao()) }
+    val careerRepository = CareerRepository(apiService, database.careerDao())
+    val scheduleRepository = ScheduleRepository(database.selectedGroupDao())
 
     val bottomNavItems = listOf(
-        BottomNavItem.Buscador,
-        BottomNavItem.Organizador,
+        BottomNavItem.Horarios,
         BottomNavItem.Perfil
     )
 
@@ -82,7 +75,9 @@ fun AppNavigation(
                             onClick = {
                                 if (currentRoute != item.route) {
                                     navController.navigate(item.route) {
-                                        popUpTo(Screen.Buscador.route) { saveState = true }
+                                        popUpTo(Screen.Horarios.route) {
+                                            saveState = true
+                                        }
                                         launchSingleTop = true
                                         restoreState = true
                                     }
@@ -96,65 +91,34 @@ fun AppNavigation(
     ) { innerPadding ->
         NavHost(
             navController = navController,
-            startDestination = Screen.Buscador.route,
+            startDestination = Screen.Horarios.route,
             modifier = Modifier.padding(innerPadding)
         ) {
-            composable(Screen.Buscador.route) {
-                val vm: BuscadorViewModel = viewModel(
-                    factory = BuscadorViewModelFactory(careerRepository)
+            composable(Screen.Horarios.route) {
+                val viewModel: HorariosViewModel = viewModel(
+                    factory = HorariosViewModelFactory(careerRepository, scheduleRepository)
                 )
-                BuscadorScreen(
-                    viewModel = vm,
-                    onCareerClick = { career ->
-                        navController.navigate(
-                            Screen.DetalleCarrera.createRoute(career.code, career.name)
-                        )
-                    }
-                )
-            }
-
-            composable(Screen.Organizador.route) {
-                val vm: OrganizadorViewModel = viewModel(
-                    factory = OrganizadorViewModelFactory(scheduleRepository)
-                )
-                OrganizadorScreen(viewModel = vm)
+                HorariosScreen(viewModel = viewModel)
             }
 
             composable(Screen.Perfil.route) {
                 PerfilScreen(
-                    onNavigateToSettings = { navController.navigate(Screen.Configuracion.route) }
+                    onNavigateToSettings = {
+                        navController.navigate(Screen.Configuracion.route)
+                    }
                 )
             }
 
             composable(Screen.Configuracion.route) {
-                val vm: ConfiguracionViewModel = viewModel(
+                val viewModel: ConfiguracionViewModel = viewModel(
                     factory = ConfiguracionViewModelFactory(preferencesManager, careerRepository)
                 )
                 ConfiguracionScreen(
-                    viewModel = vm,
+                    viewModel = viewModel,
                     onNavigateBack = { navController.popBackStack() }
                 )
             }
 
-            composable(
-                route = Screen.DetalleCarrera.route,
-                arguments = listOf(
-                    navArgument("careerCode") { type = NavType.StringType },
-                    navArgument("careerName") { type = NavType.StringType }
-                )
-            ) { backStackEntry ->
-                val vm: DetalleCarreraViewModel = viewModel(
-                    factory = DetalleCarreraViewModelFactory(
-                        savedStateHandle = backStackEntry.savedStateHandle,
-                        careerRepository = careerRepository,
-                        scheduleRepository = scheduleRepository
-                    )
-                )
-                DetalleCarreraScreen(
-                    viewModel = vm,
-                    onNavigateBack = { navController.popBackStack() }
-                )
-            }
         }
     }
 }
